@@ -96,7 +96,8 @@ typedef struct {
 typedef enum {
     SCREEN_MENU,          /* Main menu                                        */
     SCREEN_INSTRUCTIONS,  /* How to play                                      */
-    SCREEN_BRIEFING,      /* Case number, victim, location, summary           */
+    SCREEN_BRIEFING,      /* Case number, victim, location, summary            */ 
+    SCREEN_CASE_SELECT,   /* Case selection screen                            */
     SCREEN_CASE_MENU,     /* Hub: scene, suspects, lab, notebook, accuse      */
     SCREEN_CRIME_SCENE,   /* Six clickable pieces of evidence                 */
     SCREEN_EVIDENCE,      /* Close-up of the evidence just clicked            */
@@ -130,7 +131,8 @@ typedef enum {
  *  variables are needed.
  * ------------------------------------------------------------------------- */
 typedef struct {
-    GameScreen screen;                   /* Current screen.                   */
+    GameScreen screen;       
+    Texture2D menuBackground;             /* Current screen.                   */
     Evidence   clues[TOTAL_CLUES];       /* All evidence.                     */
     Suspect    suspects[TOTAL_SUSPECTS]; /* All suspects.                     */
 

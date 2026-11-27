@@ -46,20 +46,47 @@ static EndingType evaluateEnding(const GameState *g)
 
 /* ---------------------------------------------------------- simple screens */
 
+
+
+
 static void screenMenu(GameState *g)
 {
+    // Draw the background image.
+    DrawTexturePro(
+        g->menuBackground,
+        (Rectangle){
+            0, 0,
+            (float)g->menuBackground.width,
+            (float)g->menuBackground.height
+        },
+        (Rectangle){0, 0, SCREEN_W, SCREEN_H},
+        (Vector2){0, 0},
+        0.0f,
+        WHITE
+    );
+
+    // Menu title and description.
     drawHeader("THE VERDICT");
+
     DrawText("A DETECTIVE MYSTERY GAME", 340, 110, 24, LIGHTGRAY);
     DrawText("A suspicious death has occurred.", 340, 170, TXT, RAYWHITE);
     DrawText("The police need your help solving it.", 340, 196, TXT, RAYWHITE);
 
+    // Menu buttons.
     if (drawButton(BTN(350, 260, 300, 50), "Start New Case")) {
-        initializeGame(g);
-        g->screen = SCREEN_BRIEFING;
+        g->screen = SCREEN_CASE_SELECT;
     }
-    if (drawButton(BTN(350, 325, 300, 50), "Instructions")) g->screen = SCREEN_INSTRUCTIONS;
-    if (drawButton(BTN(350, 390, 300, 50), "Exit Game"))    g->shouldQuit = 1;
+
+    if (drawButton(BTN(350, 325, 300, 50), "Instructions")) {
+        g->screen = SCREEN_INSTRUCTIONS;
+    }
+
+    if (drawButton(BTN(350, 390, 300, 50), "Exit Game")) {
+        g->shouldQuit = 1;
+    }
 }
+
+
 
 static void screenInstructions(GameState *g)
 {
@@ -78,6 +105,17 @@ static void screenInstructions(GameState *g)
     y = drawTextWrapped("5. When you are ready, accuse a suspect. No single clue is enough: your ending "
                         "depends on who you accuse and how thoroughly you investigated.",
                         60, y + 10, 880, TXT, RAYWHITE);
+    if (drawButton(BTN(350, 560, 300, 50), "Back")) g->screen = SCREEN_MENU;
+}
+
+static void screenCaseSelect(GameState *g)
+{
+    drawHeader("CASE SELECTION");
+    DrawText("Select a case to play.", 60, 100, TXT, RAYWHITE);
+    if (drawButton(BTN(350, 200, 300, 50), "Case File 05: The Last Piece")) {
+        loadCaseData(g);
+        g->screen = SCREEN_BRIEFING;
+    }
     if (drawButton(BTN(350, 560, 300, 50), "Back")) g->screen = SCREEN_MENU;
 }
 
@@ -126,8 +164,7 @@ static void screenCaseMenu(GameState *g)
         g->nbTab = 0; g->nbSel = 0; g->screen = SCREEN_NOTEBOOK;
     }
     if (drawButton(BTN(350, 390, 300, 50), "Accuse a Suspect"))        g->screen = SCREEN_ACCUSE;
-    if (drawButton(BTN(350, 455, 300, 50), "Exit Game"))               g->shouldQuit = 1;
-
+    if (drawButton(BTN(350, 455, 300, 50), "Back"))               g->screen = SCREEN_CASE_SELECT;
     if (!unlocked)
         DrawText("Collect all pieces of evidence to unlock the laboratory.", 290, 525, 18, LIGHTGRAY);
 }
@@ -365,7 +402,14 @@ static void screenEnding(GameState *g)
                 }
             }
         }
-        if (drawButton(BTN(350, 560, 300, 50), "Next")) g->endStage = 2;
+       if (drawButton(BTN(350, 560, 300, 50), "Back to Main Menu"))
+{
+    Texture2D savedBackground = g->menuBackground;
+
+    initializeGame(g);
+
+    g->menuBackground = savedBackground;
+}
         return;
     }
 
@@ -414,6 +458,7 @@ void updateAndDraw(GameState *g)
     switch (g->screen) {
         case SCREEN_MENU:         screenMenu(g);         break;
         case SCREEN_INSTRUCTIONS: screenInstructions(g); break;
+        case SCREEN_CASE_SELECT:  screenCaseSelect(g);   break;
         case SCREEN_BRIEFING:     screenBriefing(g);     break;
         case SCREEN_CASE_MENU:    screenCaseMenu(g);     break;
         case SCREEN_CRIME_SCENE:  screenCrimeScene(g);   break;
