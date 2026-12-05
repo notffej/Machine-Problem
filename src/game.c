@@ -8,9 +8,30 @@
 #include "ui.h"
  
 
+
 #define TXT 20
 
 /* ------------------------------------------------------------------ helpers */
+
+static Vector2 getVirtualMousePosition(void)
+{
+    float scaleX = (float)GetScreenWidth() / SCREEN_W;
+    float scaleY = (float)GetScreenHeight() / SCREEN_H;
+    float scale = (scaleX < scaleY) ? scaleX : scaleY;
+
+    float width = SCREEN_W * scale;
+    float height = SCREEN_H * scale;
+
+    float offsetX = (GetScreenWidth() - width) / 2.0f;
+    float offsetY = (GetScreenHeight() - height) / 2.0f;
+
+    Vector2 mouse = GetMousePosition();
+
+    return (Vector2){
+        (mouse.x - offsetX) / scale,
+        (mouse.y - offsetY) / scale
+    };
+}
 
 int countClues(const GameState *g)
 {
@@ -66,7 +87,7 @@ static void screenMenu(GameState *g)
     );
 
     // Menu title and description.
-    drawHeader("THE VERDICT");
+    DrawText("THE VERDICT", 360, 30, 40, GOLD);
 
     DrawText("A DETECTIVE MYSTERY GAME", 340, 110, 24, LIGHTGRAY);
     DrawText("A suspicious death has occurred.", 340, 170, TXT, RAYWHITE);
@@ -110,45 +131,92 @@ static void screenInstructions(GameState *g)
 
 static void screenCaseSelect(GameState *g)
 {
-    drawHeader("CASE SELECTION");
+
+     DrawTexturePro(
+        g->caseSelectBackground,
+        (Rectangle){
+            0, 0,
+            (float)g->caseSelectBackground.width,
+            (float)g->caseSelectBackground.height
+        },
+        (Rectangle){0, 0, SCREEN_W, SCREEN_H},
+        (Vector2){0, 0},
+        0.0f,
+        WHITE
+    );
+    DrawText("CASE SELECTION", 320, 60, 40, RAYWHITE);
     DrawText("Select a case to play.", 60, 100, TXT, RAYWHITE);
     if (drawButton(BTN(350, 200, 300, 50), "Case File 05: The Last Piece")) {
         loadCaseData(g);
         g->screen = SCREEN_BRIEFING;
     }
+
+    
     if (drawButton(BTN(350, 560, 300, 50), "Back")) g->screen = SCREEN_MENU;
 }
 
 static void screenBriefing(GameState *g)
 {
-    drawHeader("CASE BRIEFING");
-    DrawText("CASE FILE 05: THE LAST PIECE", 60, 95, 24, GOLD);
-    DrawText("VICTIM: Alexander Whitmore", 60, 135, TXT, RAYWHITE);
-    DrawText("LOCATION: Whitmore Estate, private study", 60, 163, TXT, RAYWHITE);
-    DrawText("TIME DISCOVERED: 10:00 PM", 60, 191, TXT, RAYWHITE);
-    DrawText("DIFFICULTY: EXTREME", 60, 219, TXT, RED);
+
+    DrawTexturePro(
+        g->caseBriefingBackground,
+        (Rectangle){
+            0, 0,
+            (float)g->caseBriefingBackground.width,
+            (float)g->caseBriefingBackground.height
+        },
+        (Rectangle){0, 0, SCREEN_W, SCREEN_H},
+        (Vector2){0, 0},
+        0.0f,
+        WHITE
+    );
+
+    DrawText("CASE BRIEFING", 360, 30, 40, RAYWHITE);
+
+    DrawText("CASE FILE 05: THE LAST PIECE", 160, 95, 24, GOLD);
+    DrawText("VICTIM: Alexander Whitmore", 160, 140, TXT, RAYWHITE);
+    DrawText("LOCATION: Whitmore Estate, private study", 160, 172, TXT, RAYWHITE);
+    DrawText("TIME DISCOVERED: 10:00 PM", 160, 204, TXT, RAYWHITE);
+    DrawText("DIFFICULTY: EXTREME", 160, 236, TXT, RED);
 
     int y = 265;
-    y = drawTextWrapped("Alexander Whitmore, a wealthy collector of historical artifacts, was found dead "
-                        "in his private study. Six pieces of physical evidence were left in the room.",
-                        60, y, 880, TXT, RAYWHITE);
-    y = drawTextWrapped("Five people were present at the estate that evening. Each one is hiding something, "
-                        "but only one of them is a murderer.",
-                        60, y + 10, 880, TXT, RAYWHITE);
-    y = drawTextWrapped("No single clue will name the killer. Investigate the scene, question the suspects, "
-                        "run laboratory analysis, and connect the evidence.",
-                        60, y + 10, 880, TXT, RAYWHITE);
-    DrawText("Good luck, Detective.", 60, y + 20, TXT, GOLD);
+    y = drawTextWrapped("   Alexander Whitmore, a wealthy collector of historical artifacts, was found dead "
+                        "in his private study. Pieces of physical evidence were left in the room.",
+                        160, y, 720, TXT, RAYWHITE);
 
+    y = drawTextWrapped("   Five people were present at the estate that evening. Each one is hiding something, "
+                        "but only one of them is a murderer.",
+                        160, y + 12, 720, TXT, RAYWHITE);
+
+    y = drawTextWrapped("   No single clue will name the killer. Investigate the scene, question the suspects, "
+                        "run laboratory analysis, and connect the evidence.",
+                        160, y + 12, 720, TXT, RAYWHITE);
+
+    DrawText("Good luck, Detective.", 160, y + 20, TXT, GOLD);
+
+    
     if (drawButton(BTN(350, 560, 300, 50), "Continue")) g->screen = SCREEN_CASE_MENU;
 }
 
-static void screenCaseMenu(GameState *g)
+static void screenCaseMenu(GameState *g )
 {
+    DrawTexturePro(
+        g->caseMenuBackground,
+        (Rectangle){
+            0, 0,
+            (float)g->caseMenuBackground.width,
+            (float)g->caseMenuBackground.height
+        },
+        (Rectangle){0, 0, SCREEN_W, SCREEN_H},
+        (Vector2){0, 0},
+        0.0f,
+        WHITE
+    );
+
     char buf[96];
     int unlocked = (countClues(g) == TOTAL_CLUES);
 
-    drawHeader("CASE MENU");
+    DrawText ("CASE MENU",  360, 30, 40, RAYWHITE);
     snprintf(buf, sizeof buf, "Clues collected: %d/%d      Lab analyses: %d/%d",
              countClues(g), TOTAL_CLUES, countAnalyzed(g), TOTAL_CLUES);
     DrawText(buf, 60, 90, TXT, LIGHTGRAY);
@@ -171,34 +239,103 @@ static void screenCaseMenu(GameState *g)
 
 /* ------------------------------------------------------------- crime scene */
 
+
 static void screenCrimeScene(GameState *g)
 {
-    drawHeader("CRIME SCENE");
+    // Draw the complete crime scene background.
+    DrawTexturePro(
+        g->crimeSceneBackground,
+        (Rectangle){
+            0, 0,
+            (float)g->crimeSceneBackground.width,
+            (float)g->crimeSceneBackground.height
+        },
+        (Rectangle){0, 0, SCREEN_W, SCREEN_H},
+        (Vector2){0, 0},
+        0.0f,
+        WHITE
+    );
+
+    DrawText("CRIME SCENE", 360, 30, 40, RAYWHITE);
     DrawText("Click an object to inspect it.", 60, 85, TXT, LIGHTGRAY);
 
-    for (int i = 0; i < TOTAL_CLUES; i++) {
-        char label[80];
-        Rectangle r = BTN(150 + (i % 2) * 380, 120 + (i / 2) * 125, 320, 100);
-        snprintf(label, sizeof label, "%s%s", g->clues[i].name, g->clues[i].collected ? "  [found]" : "");
-        if (drawButton(r, label)) {
+    // Invisible clickable areas for the six evidence items.
+   Rectangle evidenceBounds[TOTAL_CLUES] = {
+    {195, 408, 78, 65},   // 0 - Burned Letter (left side)
+    {738, 400, 76, 55},   // 1 - Broken Pocket Watch (right side)
+    {640, 334, 68, 50},   // 2 - Black USB Drive (on desk)
+    {435, 530, 92, 20},   // 3 - Brass Key (bottom center)
+    {862, 548, 125, 75},  // 4 - Torn Notebook Page (bottom right)
+    {742, 496, 102, 97}   // 5 - Dark Fabric Fiber (right side)
+};
+    Vector2 mouse = getVirtualMousePosition();
+
+    for (int i = 0; i < TOTAL_CLUES; i++)
+    {
+        Rectangle bounds = evidenceBounds[i];
+
+        // Detect clicks without drawing evidence images.
+        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) &&
+            CheckCollisionPointRec(mouse, bounds))
+        {
             g->selected = i;
             g->newClue = !g->clues[i].collected;
             g->clues[i].collected = 1;
             g->screen = SCREEN_EVIDENCE;
         }
+
+        // Show whether the clue has already been collected.
+        // Remove this indicator if you want a completely clean scene.
     }
-    if (drawButton(BTN(350, 560, 300, 50), "Return to Case Menu")) g->screen = SCREEN_CASE_MENU;
+
+    if (drawButton(BTN(350, 560, 300, 50),
+                   "Return to Case Menu"))
+    {
+        g->screen = SCREEN_CASE_MENU;
+    }
 }
+
+
+
+/* -------------------------------------------------------------- evidence */
 
 static void screenEvidence(GameState *g)
 {
-    const Evidence *e = &g->clues[g->selected];
-    drawHeader("EVIDENCE FOUND");
-    DrawText(e->name, 60, 100, 28, GOLD);
-    int y = drawTextWrapped(e->description, 60, 160, 880, 22, RAYWHITE);
-    if (g->newClue) DrawText("[NEW CLUE ADDED TO NOTEBOOK]", 60, y + 20, TXT, GREEN);
-    if (drawButton(BTN(350, 560, 300, 50), "Back to Crime Scene")) g->screen = SCREEN_CRIME_SCENE;
+    if (g->selected < 0 || g->selected >= TOTAL_CLUES)
+        return;
+
+    Evidence *e = &g->clues[g->selected];
+
+    drawHeader("EVIDENCE DETAILS");
+
+    DrawText(e->name, 60, 110, 28, GOLD);
+
+    DrawText("OBSERVATION:", 60, 165, TXT, LIGHTGRAY);
+    int y = drawTextWrapped(e->description, 60, 195, 880, TXT, RAYWHITE);
+
+    if (e->analyzed)
+    {
+        DrawText("LABORATORY RESULT:", 60, y + 20, TXT, SKYBLUE);
+        drawTextWrapped(e->analysis, 60, y + 50, 880, TXT, RAYWHITE);
+    }
+    else
+    {
+        DrawText("Laboratory analysis pending.", 60, y + 20, TXT, LIGHTGRAY);
+    }
+
+    if (g->newClue)
+    {
+        DrawText("NEW EVIDENCE COLLECTED!", 60, 520, TXT, GREEN);
+    }
+
+    if (drawButton(BTN(350, 570, 300, 50), "Return to Crime Scene"))
+    {
+        g->newClue = 0;
+        g->screen = SCREEN_CRIME_SCENE;
+    }
 }
+
+
 
 /* --------------------------------------------------------------- suspects */
 
@@ -219,38 +356,216 @@ static void screenSuspects(GameState *g)
     if (drawButton(BTN(350, 560, 300, 50), "Return to Case Menu")) g->screen = SCREEN_CASE_MENU;
 }
 
+
 static void screenInterview(GameState *g)
 {
+    // Display the interview background.
+    DrawTexturePro(
+        g->interviewBackground,
+        (Rectangle){
+            0, 0,
+            (float)g->interviewBackground.width,
+            (float)g->interviewBackground.height
+        },
+        (Rectangle){0, 0, SCREEN_W, SCREEN_H},
+        (Vector2){0, 0},
+        0.0f,
+        WHITE
+    );
+
     Suspect *s = &g->suspects[g->selected];
     char buf[160];
 
+    // Screen title.
     drawHeader("SUSPECT INTERVIEW");
-    snprintf(buf, sizeof buf, "Suspect: %s  -  %s", s->name, s->role);
-    DrawText(buf, 60, 85, 24, GOLD);
-    DrawText("ALIBI:", 60, 128, TXT, LIGHTGRAY);
-    int y = drawTextWrapped(s->alibi, 60, 154, 880, TXT, RAYWHITE);
 
-    DrawText("Ask a question:", 60, y + 8, TXT, LIGHTGRAY);
-    for (int q = 0; q < QUESTIONS_PER; q++) {
-        if (drawButton(BTN(60, y + 36 + q * 46, 880, 40), s->questions[q])) {
-            g->selectedQ = q;
-            if (!s->asked[q]) { s->asked[q] = 1; s->questioned++; }
+   
+   // Display Eleanor's portrait.
+Texture2D portrait = g -> suspectPortraits[g->selected];
+
+    if (portrait.id != 0)
+    {
+        Rectangle portraitBounds;
+
+        if (g->selected == 0) // Eleanor
+        {
+            portraitBounds = (Rectangle){365, 80, 270, 570};
+        }
+        else if (g->selected == 1) // Richard
+        {
+            portraitBounds = (Rectangle){250,110,500, 570};
+        }
+        else if (g->selected == 2) // Victoria
+        {
+            portraitBounds = (Rectangle){180 , 80, 700, 570};
+        }
+        else if (g->selected == 3) // Thomas
+        {
+            portraitBounds = (Rectangle){300, 80,420 , 570};
+        }
+        else // Adrian
+        {
+            portraitBounds = (Rectangle){350, 80, 300, 570};
+        }
+
+        DrawTexturePro(
+            portrait,
+            (Rectangle){
+                0, 0,
+                (float)portrait.width,
+                (float)portrait.height
+            },
+            portraitBounds,
+            (Vector2){0, 0},
+            0.0f,
+            WHITE
+        );
+    }
+    // 2. Suspect name.
+    DrawText(
+        s->name,
+        50, 320,
+        24,
+        GOLD
+    );
+
+    // 3. Suspect alibi.
+    DrawText(
+        "ALIBI:",
+        50, 355,
+        TXT,
+        LIGHTGRAY
+    );
+
+    drawTextWrapped(
+        s->alibi,
+        50, 380,
+        410,
+        TXT,
+        RAYWHITE
+    );
+
+    // 4. Questions section.
+    DrawText(
+        "ASK A QUESTION:",
+        520, 320,
+        TXT,
+        LIGHTGRAY
+    );
+
+    
+// 4. Questions section.
+DrawText(
+    "ASK A QUESTION:",
+    520, 320,
+    TXT,
+    LIGHTGRAY
+);
+
+// Display the three questions.
+Vector2 mouse = getVirtualMousePosition();
+
+for (int q = 0; q < QUESTIONS_PER; q++)
+{
+    Rectangle questionBox = {
+        500,
+        350 + q * 55,
+        470,
+        48
+    };
+
+    // Draw question button.
+    DrawRectangleRec(
+        questionBox,
+        (Color){55, 72, 110, 255}
+    );
+
+    DrawRectangleLinesEx(
+        questionBox,
+        2,
+        (Color){140, 165, 205, 255}
+    );
+
+    // Automatically wrap long questions.
+    drawTextWrapped(
+        s->questions[q],
+        512,
+        questionBox.y + 5,
+        446,
+        16,
+        RAYWHITE
+    );
+
+    // Detect mouse click.
+    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) &&
+        CheckCollisionPointRec(mouse, questionBox))
+    {
+        g->selectedQ = q;
+
+        if (!s->asked[q])
+        {
+            s->asked[q] = 1;
+            s->questioned++;
         }
     }
-    if (g->selectedQ >= 0) {
-        int py = y + 36 + QUESTIONS_PER * 46 + 4;
-        DrawRectangle(60, py, 880, 572 - py, (Color){ 35, 42, 60, 255 });
-        snprintf(buf, sizeof buf, "%s:", s->name);
-        DrawText(buf, 75, py + 8, TXT, GOLD);
-        drawTextWrapped(s->answers[g->selectedQ], 75, py + 36, 850, TXT, RAYWHITE);
+}
+
+    // 5. Display the selected answer.
+    if (g->selectedQ >= 0)
+    {
+        int py = 505;
+
+        DrawRectangle(
+            853, 700, 614, 14,
+            (Color){35, 42, 60, 255}
+        );
+
+        snprintf(
+            buf, sizeof buf,
+            "%s:", s->name
+        );
+
+        DrawText(
+            buf,
+            530, py + 5,
+            16,
+            GOLD
+        );
+
+        drawTextWrapped(
+            s->answers[g->selectedQ],
+            530, py + 25,
+            410, 16,
+            RAYWHITE
+        );
     }
-    if (drawButton(BTN(350, 582, 300, 48), "Back to Suspects")) g->screen = SCREEN_SUSPECTS;
+
+    // 6. Return to the suspects screen.
+    if (drawButton(
+        BTN(350, 590, 300, 45),
+        "Back to Suspects"))
+    {
+        g->screen = SCREEN_SUSPECTS;
+    }
 }
 
 /* ------------------------------------------------------------- laboratory */
 
 static void screenLab(GameState *g)
 {
+    DrawTexturePro(
+        g->caseLabBackground,
+        (Rectangle){
+            0, 0,
+            (float)g->caseLabBackground.width,
+            (float)g->caseLabBackground.height
+        },
+        (Rectangle){0, 0, SCREEN_W, SCREEN_H},
+        (Vector2){0, 0},
+        0.0f,
+        WHITE
+    );
+
     char buf[64];
     drawHeader("LABORATORY ANALYSIS");
     DrawText("Select an item to analyze it.", 40, 82, 18, LIGHTGRAY);
@@ -283,6 +598,19 @@ static void screenLab(GameState *g)
 
 static void screenNotebook(GameState *g)
 {
+     DrawTexturePro(
+        g->caseDetectiveNotebookBackground,
+        (Rectangle){
+            0, 0,
+            (float)g->caseDetectiveNotebookBackground.width,
+            (float)g->caseDetectiveNotebookBackground.height
+        },
+        (Rectangle){0, 0, SCREEN_W, SCREEN_H},
+        (Vector2){0, 0},
+        0.0f,
+        WHITE
+    );
+
     char buf[96];
     int n = (g->nbTab == 0) ? TOTAL_CLUES : TOTAL_SUSPECTS;
 
@@ -335,6 +663,19 @@ static void screenNotebook(GameState *g)
 
 static void screenAccuse(GameState *g)
 {
+    DrawTexturePro(
+        g->caseAccuseBackground,
+        (Rectangle){
+            0, 0,
+            (float)g->caseAccuseBackground.width,
+            (float)g->caseAccuseBackground.height
+        },
+        (Rectangle){0, 0, SCREEN_W, SCREEN_H},
+        (Vector2){0, 0},
+        0.0f,
+        WHITE
+    );
+    
     char buf[96];
     drawHeader("FINAL ACCUSATION");
     DrawText("You have reached the end of your investigation.", 60, 85, TXT, RAYWHITE);
@@ -358,6 +699,20 @@ static void screenAccuse(GameState *g)
 
 static void screenEnding(GameState *g)
 {
+
+    DrawTexturePro(
+        g->caseAccuseBackground,
+        (Rectangle){
+            0, 0,
+            (float)g->caseAccuseBackground.width,
+            (float)g->caseAccuseBackground.height
+        },
+        (Rectangle){0, 0, SCREEN_W, SCREEN_H},
+        (Vector2){0, 0},
+        0.0f,
+        WHITE
+    );
+    
     EndingType end = evaluateEnding(g);
     const Suspect *killer = &g->suspects[CULPRIT_INDEX];
     char buf[160];
@@ -402,14 +757,46 @@ static void screenEnding(GameState *g)
                 }
             }
         }
-       if (drawButton(BTN(350, 560, 300, 50), "Back to Main Menu"))
+       
+if (drawButton(BTN(350, 560, 300, 50), "Back to Main Menu"))
 {
-    Texture2D savedBackground = g->menuBackground;
+    Texture2D savedMenu = g->menuBackground;
+    Texture2D savedCrime = g->crimeSceneBackground;
+    Texture2D savedInterview = g->interviewBackground;
+    Texture2D savedCaseSelect = g->caseSelectBackground;
+    Texture2D savedCaseBriefing = g->caseBriefingBackground;
+    Texture2D savedCaseAccuse = g->caseAccuseBackground;
+    Texture2D savedCaseNotebook = g->caseDetectiveNotebookBackground;
+    Texture2D savedLab = g->caseLabBackground;
+    Texture2D savedCaseMenu = g->caseMenuBackground;
+
+    Texture2D savedPortraits[TOTAL_SUSPECTS];
+
+    for (int i = 0; i < TOTAL_SUSPECTS; i++)
+    {
+        savedPortraits[i] = g->suspectPortraits[i];
+    }
 
     initializeGame(g);
 
-    g->menuBackground = savedBackground;
+    // Restore backgrounds.
+    g->menuBackground = savedMenu;
+    g->crimeSceneBackground = savedCrime;
+    g->interviewBackground = savedInterview;
+    g->caseSelectBackground = savedCaseSelect;
+    g->caseBriefingBackground = savedCaseBriefing;
+    g->caseAccuseBackground = savedCaseAccuse;
+    g->caseDetectiveNotebookBackground = savedCaseNotebook;
+    g->caseLabBackground = savedLab;
+    g->caseMenuBackground = savedCaseMenu;
+
+    // Restore suspect portraits.
+    for (int i = 0; i < TOTAL_SUSPECTS; i++)
+    {
+        g->suspectPortraits[i] = savedPortraits[i];
+    }
 }
+
         return;
     }
 
@@ -471,3 +858,4 @@ void updateAndDraw(GameState *g)
         case SCREEN_ENDING:       screenEnding(g);       break;
     }
 }
+

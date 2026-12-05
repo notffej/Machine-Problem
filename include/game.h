@@ -132,7 +132,20 @@ typedef enum {
  * ------------------------------------------------------------------------- */
 typedef struct {
     GameScreen screen;       
-    Texture2D menuBackground;             /* Current screen.                   */
+    Texture2D menuBackground;              /* Current screen.                   */
+    Texture2D crimeSceneBackground;        /* Crime Scene Background with evidences           */
+    Texture2D interviewBackground;               /* Interview Background.            */
+    Texture2D caseSelectBackground;            /* Case Selection Background.        */
+    Texture2D caseBriefingBackground;            /* Case Briefing Background.         */
+    Texture2D caseMenuBackground;            /* Case Menu Background.             */
+    Texture2D caseAccuseBackground;         /*Case Accusation Background*/
+    Texture2D caseDetectiveNotebookBackground;        /*Case Detective Notebook*/
+    Texture2D caseLabBackground;            /*Lab Background*/
+    Texture2D suspectPortraits[TOTAL_SUSPECTS];
+    
+  
+    
+
     Evidence   clues[TOTAL_CLUES];       /* All evidence.                     */
     Suspect    suspects[TOTAL_SUSPECTS]; /* All suspects.                     */
 
@@ -140,7 +153,7 @@ typedef struct {
     int selectedQ;  /* Question whose answer is shown (-1 = none yet).         */
     int newClue;    /* 1 = clue on screen was just discovered.                 */
     int labSel;     /* Clue selected in the laboratory (-1 = none).            */
-    int nbTab;      /* Notebook tab: 0 evidence, 1 suspect statements.         */
+    int nbTab;      /* Notebook tab:  0 evidence, 1 suspect statements.         */
     int nbSel;      /* Highlighted entry in the notebook list.                 */
     int accused;    /* Suspect accused (-1 = nobody yet).                      */
     int endStage;   /* 0 accusation, 1 verdict, 2 what happened, 3 false alibi */

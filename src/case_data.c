@@ -43,108 +43,135 @@ static void setSuspect(Suspect *s, const char *name, const char *role, const cha
 void loadCaseData(GameState *g)
 {
     /* ---------------- EVIDENCE (observation + hidden lab result) ---------------- */
+
     setClue(&g->clues[0], "The Burned Letter",
-        "A partially burned letter addressed to Alexander lies in the fireplace grate. One line is "
-        "still legible: \"You will regret changing the will.\" The handwriting resembles Eleanor's.",
-        "LAB RESULT: Eleanor did write it. The unburned edge mentions the divorce settlement and her "
-        "share of the inheritance. It is a bitter legal threat about money, not a threat to his life. "
-        "It proves a quarrel, not a murder.", 0);
+        "A partially burned letter lies among the ashes in the fireplace. "
+        "Most of its contents have been destroyed, but one sentence remains "
+        "legible: \"You will regret changing the will.\" The paper is charred "
+        "along its edges, and part of the signature is missing.",
+        "LAB RESULT: The handwriting matches Eleanor's. The surviving portions "
+        "refer to a disagreement over the divorce settlement and inheritance. "
+        "The letter establishes a personal dispute.", 0);
 
     setClue(&g->clues[1], "The Broken Pocket Watch",
-        "Found beside the victim's desk. The hands are stopped at 9:27 PM. It is engraved with the "
-        "initials R.B.",
-        "LAB RESULT: The watch belongs to Richard. Its spring cracked when he dropped it during a loud "
-        "argument with Alexander earlier that evening. The stopped hands mark the moment of the "
-        "argument, not the time of death.", 1);
+        "A damaged pocket watch lies beside the victim's desk. Its glass is "
+        "cracked, its casing is scratched, and its hands have stopped at "
+        "9:27 PM. The initials R.B. are engraved on its back.",
+        "LAB RESULT: The watch belongs to Richard. Examination reveals that "
+        "its internal spring was damaged by impact. Its stopped hands cannot "
+        "establish the time of Alexander's death. The damage is consistent "
+        "with the earlier argument Richard described.", 1);
 
     setClue(&g->clues[2], "The Black USB Drive",
-        "Found beneath the bookshelf. It holds recordings of Alexander discussing secret financial "
-        "transactions. One deleted audio file is partially recoverable.",
-        "LAB RESULT: The drive came from a hidden recorder planted by Victoria, who was blackmailing "
-        "Alexander over those transactions. The recovered audio is a fragment: Alexander warns someone "
-        "that the ownership papers are forged and that he will expose it to the board at midnight. "
-        "The name of the person he is speaking to is cut off.", 2);
+        "A small black USB drive is wedged beneath the bookshelf. Its exterior "
+        "shows minor scratches, and the device contains several audio files. "
+        "Some files appear to have been deleted or damaged.",
+        "LAB RESULT: The drive contains recordings from a concealed recording "
+        "device planted by Victoria. A partially recovered audio fragment "
+        "captures Alexander saying: \"The papers are false. I know what you "
+        "have done. The board must hear of this before midnight.\" The recording "
+        "does not clearly identify the person he was addressing.", 2);
 
     setClue(&g->clues[3], "The Brass Key",
-        "Found near the study door. It opens the study's secondary entrance. Security records show "
-        "that this key had gone missing from the key cabinet.",
-        "LAB RESULT: Thomas had access to the cabinet, but the log shows the key was taken at 8:10 PM, "
-        "when many people were in the house. It was wiped clean. Someone placed it near the door "
-        "afterward to frame him. It shows a security failure, not a murder.", 3);
+        "A brass key lies on the floor near the study's secondary entrance. "
+        "Its surface carries faint smudges, and its teeth show signs of wear. "
+        "There is no visible label or name to identify its owner.",
+        "LAB RESULT: The key matches the secondary entrance lock and came "
+        "from the estate's security key cabinet. Records indicate it was "
+        "removed at 8:10 PM. The key was wiped, preventing useful fingerprint "
+        "identification. Its presence near the entrance does not establish "
+        "who removed or used it.", 3);
 
     setClue(&g->clues[4], "The Torn Notebook Page",
-        "Contains notes on forged historical ownership documents. A handwritten sentence reads: "
-        "\"He knows everything.\" The page was torn from a research notebook.",
-        "LAB RESULT: The handwriting is Dr. Adrian Cross's and the torn edge matches his research "
-        "notebook. The notes are genuine proof that he forged ownership papers, and that Alexander "
-        "was about to expose him. This is a strong motive.", 4);
+        "A torn sheet of paper is found beneath a stack of documents. It "
+        "contains handwritten notes, crossed-out entries, and references "
+        "to historical records. One sentence remains readable: "
+        "\"He knows everything.\" The rest of the page is incomplete.",
+        "LAB RESULT: The handwriting matches Dr. Adrian Cross. The notes "
+        "refer to missing historical records and discrepancies in the "
+        "ownership of a collection connected to Alexander. The page suggests "
+        "that its writer was concerned about something Alexander had discovered, "
+        "but it does not establish involvement in the death.", 4);
 
     setClue(&g->clues[5], "The Dark Fabric Fiber",
-        "A small dark fiber is caught on the edge of the victim's desk. It looks like the fabric of "
-        "someone's clothing. Under the microscope it carries an unusual restoration-wax residue.",
-        "LAB RESULT: The fiber matches Dr. Cross's archival work coat, and the wax matches the "
-        "restoration wax from his workshop. On its own this is NOT conclusive. Combined with the "
-        "notebook page, the recovered recording and a broken alibi, it places him at the desk.", 4);
+        "A small dark fiber is caught on the edge of the victim's desk. "
+        "It appears to have separated from a piece of clothing. Its material "
+        "and origin cannot be determined through ordinary visual inspection.",
+        "LAB RESULT: The fiber is consistent with the fabric of Dr. Cross's "
+        "archival work coat. Traces of restoration wax on the fiber are also "
+        "consistent with the material used in his workshop. Neither finding "
+        "is conclusive alone, but both place material associated with his "
+        "work in the study.", 4);
+
 
     /* ---------------- SUSPECTS ---------------- */
+
     setSuspect(&g->suspects[0], "Eleanor", "Alexander's estranged wife",
-        "I was in the drawing room writing letters from 9:00 PM until 10:00 PM. I did not leave until "
-        "I heard the commotion.",
-        "Where were you at 9:27 PM?",
-        "In the drawing room, alone. I know that is not much of an alibi, but I never went near the study.",
-        "What was your relationship with Alexander?",
-        "We were divorcing. He changed his will last week without telling me. I was angry, yes, but I am "
-        "not a murderer.",
-        "Is there evidence in the study that could point to you?",
-        "The letter, probably. I wrote it and burned it. It was about the divorce settlement and my "
-        "inheritance, nothing more.");
+        "I spent most of the evening in the drawing room. I was there from "
+        "around 9:00 PM until I heard the commotion.",
+        "When did you last speak with Alexander?",
+        "Earlier that evening. We had little to say to each other that had "
+        "not already been said.",
+        "How would you describe your relationship recently?",
+        "Difficult. Our marriage had been falling apart for some time. "
+        "I would rather not discuss the details.",
+        "Can anyone confirm where you were that evening?",
+        "I spent most of the evening in the drawing room. I was alone for "
+        "much of it, so I cannot offer you much more than my word.");
 
     setSuspect(&g->suspects[1], "Richard", "Alexander's business partner",
-        "After arguing with Alexander in his study around 9:25 PM, I went out to the garden terrace to "
-        "cool off and stayed there until 10:00 PM.",
-        "Where were you at 9:27 PM?",
-        "In the study, shouting at him. He was alive and shouting right back when I stormed out. Then I "
-        "went to the terrace.",
-        "What was your relationship with Alexander?",
-        "Partners for twenty years. Lately he was obsessed with the ownership papers of a certain "
-        "collection, and with one person's reports.",
-        "Is there evidence in the study that could point to you?",
-        "My pocket watch, I suppose. I must have dropped it during the argument. I did not even notice "
-        "it was gone.");
+        "I left Alexander's company sometime after our disagreement and went "
+        "out to the garden terrace. I remained there until the commotion.",
+        "How was Alexander behaving that evening?",
+        "Agitated. He had been preoccupied with something for days, but "
+        "he wouldn't tell me what.",
+        "Did anything unusual happen between the two of you?",
+        "We had a light disagreement. Business matters. Nothing that should "
+        "concern the police.",
+        "Where did you go after your conversation?",
+        "I needed some air, so I went out to the garden terrace. I stayed "
+        "there for a while.");
 
     setSuspect(&g->suspects[2], "Victoria", "Alexander's financial secretary",
-        "I was in the second-floor accounts office from 9:00 PM until 9:45 PM, then I went to my room.",
-        "Where were you at 9:27 PM?",
-        "In my office. At about 9:25 I walked to the printer and saw someone in a long dark coat near "
-        "the study door. I did not see a face.",
-        "What was your relationship with Alexander?",
-        "I managed his private accounts. It was strictly professional.",
-        "Is there evidence in the study that could point to you?",
-        "No. Nothing of mine belongs in that room.");
+        "I was working in the second-floor accounts office for most of the "
+        "evening. I left sometime before going to my room.",
+        "What was your working relationship with Alexander like?",
+        "He trusted me with his accounts. I handled his financial records "
+        "and correspondence.",
+        "Did you notice anything unusual about him recently?",
+        "He seemed increasingly worried. He received visitors and made "
+        "private arrangements, but I was never told the details.",
+        "Did you leave your office during the evening?",
+        "Briefly. I had some work to attend to elsewhere in the house. "
+        "I returned shortly afterward.");
 
     setSuspect(&g->suspects[3], "Thomas", "Head of estate security",
-        "I was at the gatehouse monitoring the cameras from 9:00 PM until 10:00 PM. I only left when "
-        "the alarm was raised.",
-        "Where were you at 9:27 PM?",
-        "At the gatehouse desk. My door log shows Dr. Cross badged out of the archive wing at 9:05 PM "
-        "and back in at 9:55 PM.",
-        "What was your relationship with Alexander?",
-        "I have guarded this house for eleven years. Mr. Whitmore trusted me, and I would never betray "
-        "that.",
-        "Is there evidence in the study that could point to you?",
-        "The study key, maybe. It vanished from my cabinet around eight o'clock. I did not take it and "
-        "I did not leave it there. Someone is setting me up.");
+        "I was carrying out my usual duties at the gatehouse and monitoring "
+        "the estate's security systems. I remained there until the alarm.",
+        "What were your responsibilities that evening?",
+        "The usual security duties. Monitoring the grounds, checking the "
+        "entrances, and keeping an eye on the estate.",
+        "Did you notice anything unusual around the house?",
+        "There was nothing particularly alarming at first. The household "
+        "seemed quiet enough.",
+        "Did everyone follow the estate's security procedures?",
+        "As far as I knew. I cannot personally account for every person "
+        "in the house.");
 
     setSuspect(&g->suspects[4], "Dr. Adrian Cross", "Archivist and restorer",
-        "I was in the archive wing cataloguing documents from 9:00 PM until 10:00 PM. I did not leave my "
-        "workbench once.",
-        "Where were you at 9:27 PM?",
-        "At my workbench in the archive wing, with the restoration lamps on. I never left the room.",
-        "What was your relationship with Alexander?",
-        "Alexander was my patron and my friend. He funded my restoration work for years.",
-        "Is there evidence in the study that could point to you?",
-        "No. I have not set foot in the study in weeks. Anything found there has nothing to do with me.");
+        "I was occupied with cataloguing documents in the archive wing "
+        "throughout the evening. I had considerable work to finish.",
+        "How long have you known Alexander?",
+        "Several years. He was interested in historical collections and "
+        "supported my restoration work.",
+        "What was Alexander working on recently?",
+        "He had become interested in certain historical documents. He was "
+        "rather secretive about his latest research.",
+        "Can you describe your activities that evening?",
+        "I was occupied with my work in the archive wing. I had no reason "
+        "to go elsewhere in the house. ");
 }
+
 
 void initializeGame(GameState *g)
 {
@@ -156,3 +183,6 @@ void initializeGame(GameState *g)
     g->accused = -1;
     loadCaseData(g);
 }
+
+
+

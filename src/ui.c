@@ -56,7 +56,7 @@ int drawTextWrapped(const char *text, int x, int y, int maxWidth, int fontSize, 
     char word[128] = "";
     char test[700] = "";
     const char *p = text;
-    int lineH = fontSize + 6;
+    int lineH = fontSize +  6;
 
     while (*p) {
         while (*p == ' ' || *p == '\t' || *p == '\n')

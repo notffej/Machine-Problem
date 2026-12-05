@@ -22,11 +22,52 @@ int main(void)
     // Initialize game state.
     GameState game;
     initializeGame(&game);
+  
 
-    // Load the main menu background.
+    // Load the backgrounds.
     game.menuBackground = LoadTexture(
-    "C:/Users/ASUS/OneDrive/The Verdict/assets/background/mainmenu.png"
-);
+    "assets/background/mainmenu.png");
+
+    game.crimeSceneBackground =
+    LoadTexture("assets/background/crimescene_0_0.png");
+
+    game.interviewBackground = LoadTexture("assets/background/interviewBackground.png");
+
+    game.caseSelectBackground =
+    LoadTexture("assets/background/CaseSelection.png");
+
+    game.caseBriefingBackground =
+    LoadTexture("assets/background/caseBriefingBG.png");
+
+    game.caseMenuBackground =
+    LoadTexture("assets/background/caseMenuBG.png");
+
+    game.caseAccuseBackground = 
+    LoadTexture("assets/background/caseAccuseBG.png");
+
+    game.caseDetectiveNotebookBackground = 
+    LoadTexture("assets/background/caseNotebookBG.png");
+    
+    game.caseLabBackground = 
+    LoadTexture("assets/background/caseLabBG.png");
+
+    // Load suspect portraits.
+    game.suspectPortraits[0] =
+    LoadTexture("assets/Suspects/Eleanor.png");
+
+    game.suspectPortraits[1] =
+    LoadTexture("assets/Suspects/Richard.png");
+
+    game.suspectPortraits[2] =
+    LoadTexture("assets/Suspects/Victoria.png");
+
+    game.suspectPortraits[3] =
+    LoadTexture("assets/Suspects/Thomas.png");
+
+    game.suspectPortraits[4] =
+    LoadTexture("assets/Suspects/Adrian.png");
+
+   
 
 
 
@@ -40,6 +81,7 @@ int main(void)
     // Create the virtual game screen.
     RenderTexture2D gameCanvas = LoadRenderTexture(SCREEN_W, SCREEN_H);
     SetTextureFilter(gameCanvas.texture, TEXTURE_FILTER_BILINEAR);
+
 
     // Main game loop.
     while (!WindowShouldClose() && !game.shouldQuit)
@@ -86,13 +128,42 @@ int main(void)
 
     // Clean up resources.
     UnloadRenderTexture(gameCanvas);
-    UnloadTexture(game.menuBackground);
 
     StopMusicStream(bgm);
     UnloadMusicStream(bgm);
     CloseAudioDevice();
 
+UnloadTexture(game.menuBackground);
+UnloadTexture(game.crimeSceneBackground);
+UnloadTexture(game.caseSelectBackground);
+UnloadTexture(game.caseMenuBackground);
+UnloadTexture(game.interviewBackground);
+UnloadTexture(game.caseBriefingBackground);
+UnloadTexture(game.caseAccuseBackground);
+UnloadTexture(game.caseDetectiveNotebookBackground);
+UnloadTexture(game.caseLabBackground);
+
+// Unload suspect portraits.
+for (int i = 0; i < TOTAL_SUSPECTS; i++)
+{
+    if (game.suspectPortraits[i].id != 0)
+    {
+        UnloadTexture(game.suspectPortraits[i]);
+    }
+}
+
     CloseWindow();
 
     return 0;
 }
+
+
+
+// TraceLog(LOG_INFO, "Interview background loaded: %d x %d",
+//          game.interviewBackground.width,
+//          game.interviewBackground.height);
+
+
+//     printf("Crime scene: %d x %d\n",
+//        game.crimeSceneBackground.width,
+//        game.crimeSceneBackground.height);
