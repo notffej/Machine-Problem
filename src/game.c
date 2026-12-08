@@ -6,7 +6,7 @@
 #include <string.h>
 #include "game.h"
 #include "ui.h"
- 
+#include <ctype.h>
 
 
 #define TXT 20
@@ -50,20 +50,100 @@ int countAnalyzed(const GameState *g)
 static int allSuspectsQuestioned(const GameState *g)
 {
     for (int i = 0; i < TOTAL_SUSPECTS; i++)
-        if (g->suspects[i].questioned == 0) return 0;
+    {
+        if (g->suspects[i].questioned < QUESTIONS_PER)
+            return 0;
+    }
+
     return 1;
 }
 
-/* Wrong suspect -> BAD. Right suspect -> GOOD only if every clue was found AND
- * analyzed and every suspect was questioned; otherwise PARTIAL. */
 static EndingType evaluateEnding(const GameState *g)
 {
-    if (g->accused != CULPRIT_INDEX) return ENDING_BAD;
-    if (countClues(g) == TOTAL_CLUES && countAnalyzed(g) == TOTAL_CLUES &&
-        allSuspectsQuestioned(g))
-        return ENDING_GOOD;
-    return ENDING_PARTIAL;
+    /* Wrong accusation */
+    if (g->accused != CULPRIT_INDEX)
+        return ENDING_BAD;
+
+    /* Correct accusation, but incomplete investigation */
+    if (countClues(g) != TOTAL_CLUES ||
+        countAnalyzed(g) != TOTAL_CLUES ||
+        !allSuspectsQuestioned(g))
+    {
+        return ENDING_PARTIAL;
+    }
+
+    /* Correct accusation and complete investigation */
+    return ENDING_GOOD;
 }
+
+static void drawEndingBackground(Texture2D background)
+{
+    if (background.id != 0)
+    {
+        DrawTexturePro(
+            background,
+            (Rectangle){
+                0, 0,
+                (float)background.width,
+                (float)background.height
+            },
+            (Rectangle){0, 0, SCREEN_W, SCREEN_H},
+            (Vector2){0, 0},
+            0.0f,
+            WHITE
+        );
+    }
+    else
+    {
+        ClearBackground(BLACK);
+    }
+}
+
+static void resetToMainMenu(GameState *g)
+{
+    // Save all loaded backgrounds.
+    Texture2D savedMenu = g->menuBackground;
+    Texture2D savedCrime = g->crimeSceneBackground;
+    Texture2D savedInterview = g->interviewBackground;
+    Texture2D savedCaseSelect = g->caseSelectBackground;
+    Texture2D savedBriefing = g->caseBriefingBackground;
+    Texture2D savedAccuse = g->caseAccuseBackground;
+    Texture2D savedNotebook = g->caseDetectiveNotebookBackground;
+    Texture2D savedLab = g->caseLabBackground;
+    Texture2D savedCaseMenu = g->caseMenuBackground;
+    Texture2D savedGood = g->goodEndingBackground;
+    Texture2D savedPartial = g->partialEndingBackground;
+    Texture2D savedBad = g->badEndingBackground;
+
+    Texture2D savedPortraits[TOTAL_SUSPECTS];
+
+    for (int i = 0; i < TOTAL_SUSPECTS; i++)
+        savedPortraits[i] = g->suspectPortraits[i];
+
+    // Reset the gameplay data.
+    initializeGame(g);
+
+    // Restore the loaded backgrounds.
+    g->menuBackground = savedMenu;
+    g->crimeSceneBackground = savedCrime;
+    g->interviewBackground = savedInterview;
+    g->caseSelectBackground = savedCaseSelect;
+    g->caseBriefingBackground = savedBriefing;
+    g->caseAccuseBackground = savedAccuse;
+    g->caseDetectiveNotebookBackground = savedNotebook;
+    g->caseLabBackground = savedLab;
+    g->caseMenuBackground = savedCaseMenu;
+    g->goodEndingBackground = savedGood;
+    g->partialEndingBackground = savedPartial;
+    g->badEndingBackground = savedBad;
+
+    // Restore the suspect portraits.
+    for (int i = 0; i < TOTAL_SUSPECTS; i++)
+        g->suspectPortraits[i] = savedPortraits[i];
+
+    g->screen = SCREEN_MENU;
+}
+
 
 /* ---------------------------------------------------------- simple screens */
 
@@ -94,9 +174,11 @@ static void screenMenu(GameState *g)
     DrawText("The police need your help solving it.", 340, 196, TXT, RAYWHITE);
 
     // Menu buttons.
-    if (drawButton(BTN(350, 260, 300, 50), "Start New Case")) {
-        g->screen = SCREEN_CASE_SELECT;
-    }
+if (drawButton(BTN(350, 260, 300, 50), "Start New Case")) {
+    g->detective_name[0] = '\0';
+    g->name_length = 0;
+    g->screen = SCREEN_NAME_INPUT;
+}
 
     if (drawButton(BTN(350, 325, 300, 50), "Instructions")) {
         g->screen = SCREEN_INSTRUCTIONS;
@@ -129,6 +211,141 @@ static void screenInstructions(GameState *g)
     if (drawButton(BTN(350, 560, 300, 50), "Back")) g->screen = SCREEN_MENU;
 }
 
+/**
+ * Handles keyboard input for the detective name.
+ * Accepts letters and spaces, supports backspace,
+ * and confirms the name when ENTER is pressed.
+ *
+ * Parameters: GameState *g - pointer to the current game state
+ * Returns: void
+ */
+static void handle_name_input(GameState *g)
+{
+    int key = GetCharPressed();
+
+    while (key > 0)
+    {
+        if (key < 128 &&
+            (isalpha((unsigned char)key) || key == ' ') &&
+            g->name_length < 49)
+        {
+            /* Prevent leading and consecutive spaces. */
+            if (key != ' ' ||
+                (g->name_length > 0 &&
+                 g->detective_name[g->name_length - 1] != ' '))
+            {
+                if (g->name_length == 0 ||
+                    g->detective_name[g->name_length - 1] == ' ')
+                {
+                    g->detective_name[g->name_length] =
+                        (char)toupper((unsigned char)key);
+                }
+                else
+                {
+                    g->detective_name[g->name_length] =
+                        (char)tolower((unsigned char)key);
+                }
+
+                g->name_length++;
+                g->detective_name[g->name_length] = '\0';
+            }
+        }
+
+        key = GetCharPressed();
+    }
+
+    if (IsKeyPressed(KEY_BACKSPACE) && g->name_length > 0)
+    {
+        g->name_length--;
+        g->detective_name[g->name_length] = '\0';
+    }
+
+    if (IsKeyPressed(KEY_ENTER) && g->name_length > 0)
+    {
+        /* Remove a trailing space, if present. */
+        if (g->detective_name[g->name_length - 1] == ' ')
+        {
+            g->name_length--;
+            g->detective_name[g->name_length] = '\0';
+        }
+
+        if (g->name_length > 0)
+        {
+            g->screen = SCREEN_CASE_SELECT;
+        }
+    }
+}
+
+/**
+ * Displays the detective name-entry screen.
+ *
+ * Parameters: GameState *g - pointer to the current game state
+ * Returns: void
+ */
+
+static void screenNameInput(GameState *g)
+{
+     DrawTexturePro(
+        g->caseSelectBackground,
+        (Rectangle){
+            0, 0,
+            (float)g->caseSelectBackground.width,
+            (float)g->caseSelectBackground.height
+        },
+        (Rectangle){0, 0, SCREEN_W, SCREEN_H},
+        (Vector2){0, 0},
+        0.0f,
+        WHITE
+    );
+
+    
+
+    /* TITLE */
+    DrawText("THE VERDICT", 350, 65, 42, GOLD);
+    DrawText("BEFORE WE BEGIN...", 390, 165, 22, LIGHTGRAY);
+
+    /* NAME LABEL */
+    DrawText("ENTER YOUR DETECTIVE NAME:",
+             330, 235, 22, RAYWHITE);
+
+    /* NAME INPUT BOX */
+    DrawRectangle(300, 285, 400, 60, DARKGRAY);
+    DrawRectangleLines(300, 285, 400, 60, GOLD);
+
+    DrawText(g->detective_name, 320, 303, 25, WHITE);
+
+    /* INPUT INSTRUCTIONS */
+    DrawText("TYPE YOUR NAME AND PRESS ENTER",
+             340, 365, 17, LIGHTGRAY);
+
+    DrawText("BACKSPACE: DELETE CHARACTER",
+             365, 390, 15, GRAY);
+
+    /* CONTINUE BUTTON */
+    if (drawButton(BTN(350, 450, 300, 50), "CONTINUE"))
+    {
+        if (g->name_length > 0)
+        {
+            /* Remove trailing spaces. */
+            while (g->name_length > 0 &&
+                   g->detective_name[g->name_length - 1] == ' ')
+            {
+                g->name_length--;
+                g->detective_name[g->name_length] = '\0';
+            }
+
+            if (g->name_length > 0)
+                g->screen = SCREEN_CASE_SELECT;
+        }
+    }
+
+    /* BACK BUTTON */
+    if (drawButton(BTN(350, 565, 300, 45),
+                   "BACK TO MAIN MENU"))
+    {
+        g->screen = SCREEN_MENU;
+    }
+}
 static void screenCaseSelect(GameState *g)
 {
 
@@ -144,8 +361,13 @@ static void screenCaseSelect(GameState *g)
         0.0f,
         WHITE
     );
+
+    
     DrawText("CASE SELECTION", 320, 60, 40, RAYWHITE);
     DrawText("Select a case to play.", 60, 100, TXT, RAYWHITE);
+    DrawText(
+    TextFormat("DETECTIVE: %s", g->detective_name),
+    60, 140, 20, GOLD);
     if (drawButton(BTN(350, 200, 300, 50), "Case File 05: The Last Piece")) {
         loadCaseData(g);
         g->screen = SCREEN_BRIEFING;
@@ -177,7 +399,7 @@ static void screenBriefing(GameState *g)
     DrawText("VICTIM: Alexander Whitmore", 160, 140, TXT, RAYWHITE);
     DrawText("LOCATION: Whitmore Estate, private study", 160, 172, TXT, RAYWHITE);
     DrawText("TIME DISCOVERED: 10:00 PM", 160, 204, TXT, RAYWHITE);
-    DrawText("DIFFICULTY: EXTREME", 160, 236, TXT, RED);
+    DrawText("DIFFICULTY: Easy", 160, 236, TXT, RED);
 
     int y = 265;
     y = drawTextWrapped("   Alexander Whitmore, a wealthy collector of historical artifacts, was found dead "
@@ -192,7 +414,7 @@ static void screenBriefing(GameState *g)
                         "run laboratory analysis, and connect the evidence.",
                         160, y + 12, 720, TXT, RAYWHITE);
 
-    DrawText("Good luck, Detective.", 160, y + 20, TXT, GOLD);
+    DrawText(TextFormat("Good luck, Detective %s!", g->detective_name), 160, y + 20, TXT, GOLD);
 
     
     if (drawButton(BTN(350, 560, 300, 50), "Continue")) g->screen = SCREEN_CASE_MENU;
@@ -263,7 +485,7 @@ static void screenCrimeScene(GameState *g)
    Rectangle evidenceBounds[TOTAL_CLUES] = {
     {195, 408, 78, 65},   // 0 - Burned Letter (left side)
     {738, 400, 76, 55},   // 1 - Broken Pocket Watch (right side)
-    {640, 334, 68, 50},   // 2 - Black USB Drive (on desk)
+    {640, 334, 68, 50},   // 2 - Cracked Wax Cylinder.)
     {435, 530, 92, 20},   // 3 - Brass Key (bottom center)
     {862, 548, 125, 75},  // 4 - Torn Notebook Page (bottom right)
     {742, 496, 102, 97}   // 5 - Dark Fabric Fiber (right side)
@@ -306,7 +528,7 @@ static void screenEvidence(GameState *g)
 
     Evidence *e = &g->clues[g->selected];
 
-    drawHeader("EVIDENCE DETAILS");
+    DrawText("EVIDENCE DETAILS", 330, 30, 40, GOLD);
 
     DrawText(e->name, 60, 110, 28, GOLD);
 
@@ -341,7 +563,20 @@ static void screenEvidence(GameState *g)
 
 static void screenSuspects(GameState *g)
 {
-    drawHeader("SUSPECT INTERVIEWS");
+    // Display the interview background.
+    DrawTexturePro(
+        g->interviewBackground,
+        (Rectangle){
+            0, 0,
+            (float)g->interviewBackground.width,
+            (float)g->interviewBackground.height
+        },
+        (Rectangle){0, 0, SCREEN_W, SCREEN_H},
+        (Vector2){0, 0},
+        0.0f,
+        WHITE
+    );
+    DrawText("SUSPECT INTERVIEWS",260, 30, 40, GOLD);
     for (int i = 0; i < TOTAL_SUSPECTS; i++) {
         char label[120];
         snprintf(label, sizeof label, "%s%s", g->suspects[i].name,
@@ -377,7 +612,7 @@ static void screenInterview(GameState *g)
     char buf[160];
 
     // Screen title.
-    drawHeader("SUSPECT INTERVIEW");
+    DrawText("SUSPECT INTERVIEW",  260, 30, 40, GOLD);
 
    
    // Display Eleanor's portrait.
@@ -567,7 +802,7 @@ static void screenLab(GameState *g)
     );
 
     char buf[64];
-    drawHeader("LABORATORY ANALYSIS");
+    DrawText("LABORATORY ANALYSIS", 360, 30, 40, GOLD);
     DrawText("Select an item to analyze it.", 40, 82, 18, LIGHTGRAY);
 
     for (int i = 0; i < TOTAL_CLUES; i++) {
@@ -614,7 +849,7 @@ static void screenNotebook(GameState *g)
     char buf[96];
     int n = (g->nbTab == 0) ? TOTAL_CLUES : TOTAL_SUSPECTS;
 
-    drawHeader("DETECTIVE NOTEBOOK");
+    DrawText("DETECTIVE NOTEBOOK", 360, 30, 40, GOLD);
     if (drawButton(BTN(40, 82, 220, 40), "Collected Evidence")) { g->nbTab = 0; g->nbSel = 0; }
     if (drawButton(BTN(270, 82, 220, 40), "Suspect Statements")) { g->nbTab = 1; g->nbSel = 0; }
 
@@ -677,7 +912,7 @@ static void screenAccuse(GameState *g)
     );
     
     char buf[96];
-    drawHeader("FINAL ACCUSATION");
+    DrawText("FINAL ACCUSATION", 310, 30, 40, GOLD);
     DrawText("You have reached the end of your investigation.", 60, 85, TXT, RAYWHITE);
     DrawText("Review your evidence carefully before proceeding.", 60, 111, TXT, RAYWHITE);
     snprintf(buf, sizeof buf, "Collected clues: %d/%d     Lab analyses: %d/%d",
@@ -697,146 +932,249 @@ static void screenAccuse(GameState *g)
 
 /* ------------------------------------------------------------------ ending */
 
+
 static void screenEnding(GameState *g)
 {
-
-    DrawTexturePro(
-        g->caseAccuseBackground,
-        (Rectangle){
-            0, 0,
-            (float)g->caseAccuseBackground.width,
-            (float)g->caseAccuseBackground.height
-        },
-        (Rectangle){0, 0, SCREEN_W, SCREEN_H},
-        (Vector2){0, 0},
-        0.0f,
-        WHITE
-    );
-    
     EndingType end = evaluateEnding(g);
-    const Suspect *killer = &g->suspects[CULPRIT_INDEX];
+
     char buf[160];
 
-    /* Stage 0: announce the accusation */
-    if (g->endStage == 0) {
+    /* =========================================================
+       STAGE 0: FINAL ACCUSATION
+       ========================================================= */
+
+    if (g->endStage == 0)
+    {
+        drawEndingBackground(g->caseAccuseBackground);
+
         drawHeader("FINAL ACCUSATION");
-        snprintf(buf, sizeof buf, "You have accused %s.", g->suspects[g->accused].name);
-        DrawText(buf, 300, 250, 28, GOLD);
-        if (drawButton(BTN(350, 560, 300, 50), "Reveal the Verdict")) g->endStage = 1;
+
+        snprintf(
+            buf,
+            sizeof(buf),
+            "You have accused %s.",
+            g->suspects[g->accused].name
+        );
+
+        DrawText(buf, 300, 250, 26, GOLD);
+
+        if (drawButton(BTN(350, 560, 300, 50),
+                       "Reveal the Verdict"))
+        {
+            g->endStage = 1;
+        }
+
         return;
     }
 
-    /* Stage 1: ending type and the killer's name */
-    if (g->endStage == 1) {
-        const char *title, *msg;
-        if (end == ENDING_GOOD) {
-            title = "GOOD ENDING";
-            msg = "You identified the murderer and left no stone unturned. Every clue was collected and "
-                  "analyzed, and every suspect was questioned.";
-        } else if (end == ENDING_PARTIAL) {
-            title = "PARTIAL ENDING";
-            msg = "You identified the correct suspect. However, your investigation was incomplete. Some "
-                  "evidence was never collected or analyzed, or some suspects were never questioned.";
-        } else {
-            title = "BAD ENDING";
-            msg = "You accused the wrong person. The real murderer walks free.";
-        }
-        drawHeader(title);
-        int y = drawTextWrapped(msg, 60, 100, 880, 22, RAYWHITE);
-        snprintf(buf, sizeof buf, "THE KILLER: %s", killer->name);
-        DrawText(buf, 60, y + 25, 28, RED);
+    /* =========================================================
+       STAGE 1: ENDING RESULT
+       ========================================================= */
 
-        if (end == ENDING_BAD) {
-            for (int i = 0; i < TOTAL_CLUES; i++) {
-                if (g->clues[i].pointsTo == g->accused) {
-                    snprintf(buf, sizeof buf, "WHY THE EVIDENCE AGAINST %s WAS MISLEADING:",
-                             g->suspects[g->accused].name);
-                    DrawText(buf, 60, y + 80, TXT, GOLD);
-                    drawTextWrapped(g->clues[i].analysis, 60, y + 110, 880, TXT, RAYWHITE);
-                    break;
-                }
+    if (g->endStage == 1)
+    {
+        const char *title;
+        const char *message;
+
+        if (end == ENDING_BAD)
+        {
+            drawEndingBackground(g->badEndingBackground);
+
+            title = "BAD ENDING";
+
+            snprintf(
+                buf,
+                sizeof(buf),
+                "Your accusation against %s is incorrect. "
+                "This person is not the culprit. "
+                "The real culprit remains unidentified.",
+                g->suspects[g->accused].name
+            );
+
+            message = buf;
+        }
+        else if (end == ENDING_PARTIAL)
+        {
+            drawEndingBackground(g->partialEndingBackground);
+
+            title = "PARTIAL SUCCESS";
+
+            message =
+                "Your accusation is correct. "
+                "Dr. Adrian Cross is responsible for "
+                "Alexander Whitmore's death. "
+                "However, your investigation was incomplete. "
+                "You have identified the culprit, but you have "
+                "not established how or why the crime happened.";
+        }
+        else
+        {
+            drawEndingBackground(g->goodEndingBackground);
+
+            title = "GOOD ENDING";
+
+            message =
+                "Your investigation is complete. "
+                "You identified the culprit, collected every clue, "
+                "analyzed the evidence, and questioned every suspect. "
+                "You have uncovered the truth behind "
+                "Alexander Whitmore's death.";
+        }
+
+        DrawText(title, 350, 70, 40, GOLD);
+
+        drawTextWrapped(
+            message,
+            100, 180, 800, 23, RAYWHITE
+        );
+
+        /* Only GOOD ENDING can reveal the full solution. */
+        if (end == ENDING_GOOD)
+        {
+            if (drawButton(BTN(350, 560, 300, 50),
+                           "Reveal the Complete Solution"))
+            {
+                g->endStage = 2;
             }
         }
-       
-if (drawButton(BTN(350, 560, 300, 50), "Back to Main Menu"))
-{
-    Texture2D savedMenu = g->menuBackground;
-    Texture2D savedCrime = g->crimeSceneBackground;
-    Texture2D savedInterview = g->interviewBackground;
-    Texture2D savedCaseSelect = g->caseSelectBackground;
-    Texture2D savedCaseBriefing = g->caseBriefingBackground;
-    Texture2D savedCaseAccuse = g->caseAccuseBackground;
-    Texture2D savedCaseNotebook = g->caseDetectiveNotebookBackground;
-    Texture2D savedLab = g->caseLabBackground;
-    Texture2D savedCaseMenu = g->caseMenuBackground;
-
-    Texture2D savedPortraits[TOTAL_SUSPECTS];
-
-    for (int i = 0; i < TOTAL_SUSPECTS; i++)
-    {
-        savedPortraits[i] = g->suspectPortraits[i];
-    }
-
-    initializeGame(g);
-
-    // Restore backgrounds.
-    g->menuBackground = savedMenu;
-    g->crimeSceneBackground = savedCrime;
-    g->interviewBackground = savedInterview;
-    g->caseSelectBackground = savedCaseSelect;
-    g->caseBriefingBackground = savedCaseBriefing;
-    g->caseAccuseBackground = savedCaseAccuse;
-    g->caseDetectiveNotebookBackground = savedCaseNotebook;
-    g->caseLabBackground = savedLab;
-    g->caseMenuBackground = savedCaseMenu;
-
-    // Restore suspect portraits.
-    for (int i = 0; i < TOTAL_SUSPECTS; i++)
-    {
-        g->suspectPortraits[i] = savedPortraits[i];
-    }
-}
+        else
+        {
+            /* BAD and PARTIAL end here. */
+            if (drawButton(BTN(350, 560, 300, 50),
+                           "Back to Main Menu"))
+            {
+                resetToMainMenu(g);
+            }
+        }
 
         return;
     }
 
-    /* Stage 2: what really happened */
-    if (g->endStage == 2) {
+    /* =========================================================
+       STAGE 2: WHY ADRIAN COMMITTED THE CRIME
+       GOOD ENDING ONLY
+       ========================================================= */
+
+    if (g->endStage == 2)
+    {
+        drawEndingBackground(g->goodEndingBackground);
+
         drawHeader("CASE SOLUTION");
-        DrawText("WHAT REALLY HAPPENED:", 60, 100, TXT, GOLD);
-        int y = drawTextWrapped("Dr. Adrian Cross had forged the ownership documents of a collection that "
-                                "Alexander Whitmore trusted him to authenticate. Alexander discovered the "
-                                "forgery and planned to expose him to the board at midnight.",
-                                60, 130, 880, TXT, RAYWHITE);
-        y = drawTextWrapped("Around 9:30 PM, shortly after Richard's argument with Alexander, Adrian slipped "
-                            "out of the archive wing, entered the study and killed him. His coat left a "
-                            "fiber, carrying restoration wax, on the edge of the desk.",
-                            60, y + 12, 880, TXT, RAYWHITE);
-        y = drawTextWrapped("Someone then left the brass key near the study door to frame Thomas. The "
-                            "evidence against the other four suspects was real, but it exposed only "
-                            "unrelated secrets.", 60, y + 12, 880, TXT, RAYWHITE);
-        if (drawButton(BTN(350, 560, 300, 50), "Next")) g->endStage = 3;
+
+        DrawText("THE MOTIVE", 60, 100, 22, GOLD);
+
+        int y = drawTextWrapped(
+            "Dr. Adrian Cross had been involved in falsifying "
+            "ownership records connected to Alexander Whitmore's "
+            "historical collection. His work as an archivist and "
+            "restorer gave him access to valuable documents.",
+            60, 140, 880, 20, RAYWHITE
+        );
+
+        y = drawTextWrapped(
+            "Alexander discovered discrepancies in the records "
+            "and intended to expose the truth before midnight. "
+            "The recovered wax cylinder confirms that Alexander "
+            "knew about the falsified ownership documents.",
+            60, y + 15, 880, 20, RAYWHITE
+        );
+
+        y = drawTextWrapped(
+            "The torn notebook page, written in Adrian's handwriting, "
+            "shows his connection to the missing records and "
+            "Alexander's discovery. Together, these clues establish "
+            "the motive behind the crime.",
+            60, y + 15, 880, 20, RAYWHITE
+        );
+
+        DrawText("THE CRIME", 60, y + 30, 22, GOLD);
+
+        drawTextWrapped(
+            "Adrian had a reason to prevent Alexander from exposing "
+            "the falsified records. He was responsible for "
+            "Alexander's death and attempted to maintain the "
+            "appearance that he had remained occupied in the "
+            "archive wing.",
+            60, y + 65, 880, 20, RAYWHITE
+        );
+
+        if (drawButton(BTN(350, 560, 300, 50), "Next"))
+        {
+            g->endStage = 3;
+        }
+
         return;
     }
 
-    /* Stage 3: the false alibi and conclusion */
-    drawHeader("CASE SOLUTION");
-    DrawText("THE FALSE ALIBI:", 60, 100, TXT, GOLD);
-    int y = drawTextWrapped("Adrian claimed he never left his workbench between 9:00 and 10:00 PM, and "
-                            "that he had not set foot in the study in weeks. But Thomas's door log shows "
-                            "he left the archive wing from 9:05 to 9:55 PM, Victoria saw a figure in a "
-                            "long dark coat near the study door at about 9:25 PM, and a fiber from his "
-                            "work coat was caught on Alexander's desk.",
-                            60, 130, 880, TXT, RAYWHITE);
-    DrawText("THE FINAL CONCLUSION:", 60, y + 20, TXT, GOLD);
-    y = drawTextWrapped("The notebook page and the recovered recording gave him a motive. The fiber and "
-                        "wax placed him at the desk. The door log and witness broke his alibi. Eleanor, "
-                        "Richard, Victoria and Thomas were each hiding a different secret: an "
-                        "inheritance dispute, an argument, blackmail and a security failure.",
-                        60, y + 50, 880, TXT, RAYWHITE);
-    DrawText("Dr. Adrian Cross was responsible for Alexander Whitmore's death.", 60, y + 20, TXT, RED);
-    if (drawButton(BTN(350, 560, 300, 50), "Back to Main Menu")) initializeGame(g);
+    /* =========================================================
+       STAGE 3: HOW THE EVIDENCE EXPOSED ADRIAN
+       GOOD ENDING ONLY
+       ========================================================= */
+
+    if (g->endStage == 3)
+    {
+        drawEndingBackground(g->goodEndingBackground);
+
+        drawHeader("THE FINAL VERDICT");
+
+        DrawText("THE EVIDENCE CONNECTIONS", 60, 100, 22, GOLD);
+
+        int y = drawTextWrapped(
+            "The fabric fiber found on Alexander's desk was "
+            "consistent with Adrian's archival work coat. "
+            "Restoration wax on the fiber was also consistent "
+            "with materials used in his workshop. These findings "
+            "connected his work to the study.",
+            60, 140, 880, 19, RAYWHITE
+        );
+
+        y = drawTextWrapped(
+            "The wax cylinder revealed Alexander's concern about "
+            "falsified ownership records. The notebook page "
+            "connected Adrian's handwriting to the missing "
+            "historical records.",
+            60, y + 12, 880, 19, RAYWHITE
+        );
+
+        y = drawTextWrapped(
+            "Thomas's security records placed Adrian in the "
+            "archive wing during the relevant period, but could "
+            "not establish his exact movements. Adrian himself "
+            "admitted that he might have stepped out briefly. "
+            "His alibi therefore could not account for every moment.",
+            60, y + 12, 880, 19, RAYWHITE
+        );
+
+        y = drawTextWrapped(
+            "The other clues provided alternative explanations "
+            "for the other suspects' suspicious behavior. "
+            "Eleanor's dispute concerned the will, Richard's "
+            "argument concerned business records, Victoria knew "
+            "about the recordings, and Thomas was responsible "
+            "for the security irregularity.",
+            60, y + 12, 880, 19, RAYWHITE
+        );
+
+        DrawText(
+            "DR. ADRIAN CROSS WAS RESPONSIBLE.",
+            60, y + 25, 22, GOLD
+        );
+
+        DrawText(
+            "CASE STATUS: SOLVED",
+            60, y + 60, 20, GREEN
+        );
+
+        if (drawButton(BTN(350, 560, 300, 50),
+                       "Back to Main Menu"))
+        {
+            resetToMainMenu(g);
+        }
+
+        return;
+    }
 }
+
 
 /* -------------------------------------------------------------- dispatcher */
 
@@ -844,6 +1182,7 @@ void updateAndDraw(GameState *g)
 {
     switch (g->screen) {
         case SCREEN_MENU:         screenMenu(g);         break;
+        case SCREEN_NAME_INPUT:  handle_name_input(g);  screenNameInput(g);   break;
         case SCREEN_INSTRUCTIONS: screenInstructions(g); break;
         case SCREEN_CASE_SELECT:  screenCaseSelect(g);   break;
         case SCREEN_BRIEFING:     screenBriefing(g);     break;

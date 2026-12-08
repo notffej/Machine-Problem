@@ -1,11 +1,14 @@
+
 /* ============================================================================
  *  case_data.c - THE STORY. Case File 05: The Last Piece.
  *  To change the case, edit only this file (and CULPRIT_INDEX in game.h).
  *
- *  Suspect order : 0 Eleanor, 1 Richard, 2 Victoria, 3 Thomas, 4 Dr. Adrian Cross
- *  Clue order    : 0 Burned Letter, 1 Pocket Watch, 2 USB Drive,
+ *  Suspect order : 0 Eleanor, 1 Richard, 2 Victoria, 3 Thomas,
+ *                  4 Dr. Adrian Cross
+ *  Clue order    : 0 Burned Letter, 1 Pocket Watch, 2 Wax Cylinder,
  *                  3 Brass Key, 4 Notebook Page, 5 Fabric Fiber
  * ========================================================================= */
+
 #include <stdio.h>
 #include <string.h>
 #include "game.h"
@@ -21,7 +24,8 @@ static void setClue(Evidence *e, const char *name, const char *obs,
     e->analyzed = 0;
 }
 
-static void setSuspect(Suspect *s, const char *name, const char *role, const char *alibi,
+static void setSuspect(Suspect *s, const char *name, const char *role,
+                       const char *alibi,
                        const char *q1, const char *a1,
                        const char *q2, const char *a2,
                        const char *q3, const char *a3)
@@ -32,11 +36,13 @@ static void setSuspect(Suspect *s, const char *name, const char *role, const cha
     snprintf(s->name, sizeof s->name, "%s", name);
     snprintf(s->role, sizeof s->role, "%s", role);
     snprintf(s->alibi, sizeof s->alibi, "%s", alibi);
+
     for (int i = 0; i < QUESTIONS_PER; i++) {
         snprintf(s->questions[i], sizeof s->questions[i], "%s", q[i]);
         snprintf(s->answers[i], sizeof s->answers[i], "%s", a[i]);
         s->asked[i] = 0;
     }
+
     s->questioned = 0;
 }
 
@@ -62,15 +68,20 @@ void loadCaseData(GameState *g)
         "establish the time of Alexander's death. The damage is consistent "
         "with the earlier argument Richard described.", 1);
 
-    setClue(&g->clues[2], "The Black USB Drive",
-        "A small black USB drive is wedged beneath the bookshelf. Its exterior "
-        "shows minor scratches, and the device contains several audio files. "
-        "Some files appear to have been deleted or damaged.",
-        "LAB RESULT: The drive contains recordings from a concealed recording "
-        "device planted by Victoria. A partially recovered audio fragment "
-        "captures Alexander saying: \"The papers are false. I know what you "
-        "have done. The board must hear of this before midnight.\" The recording "
-        "does not clearly identify the person he was addressing.", 2);
+
+    setClue(&g->clues[2], "The Cracked Wax Cylinder",
+        "An old brown wax cylinder is discovered inside a wooden case beneath "
+        "a stack of documents. Its outer surface is cracked, and portions of "
+        "its label have worn away. The remaining handwriting includes the "
+        "name Alexander Whitmore and a date. The cylinder appears to contain "
+        "an old voice recording.",
+        "LAB RESULT: The cylinder was too fragile for ordinary playback. "
+        "Optical examination recovered portions of the original recording. "
+        "Alexander can be heard discussing falsified ownership documents "
+        "and warning someone that the truth would be exposed before midnight. "
+        "A damaged section prevents the identity of the other speaker from "
+        "being established. The recording confirms that Alexander knew about "
+        "the forged documents, but it does not identify the murderer.", 2);
 
     setClue(&g->clues[3], "The Brass Key",
         "A brass key lies on the floor near the study's secondary entrance. "
@@ -104,74 +115,127 @@ void loadCaseData(GameState *g)
         "work in the study.", 4);
 
 
-    /* ---------------- SUSPECTS ---------------- */
+  /* ---------------- SUSPECTS ---------------- */
 
-    setSuspect(&g->suspects[0], "Eleanor", "Alexander's estranged wife",
-        "I spent most of the evening in the drawing room. I was there from "
-        "around 9:00 PM until I heard the commotion.",
-        "When did you last speak with Alexander?",
-        "Earlier that evening. We had little to say to each other that had "
-        "not already been said.",
-        "How would you describe your relationship recently?",
-        "Difficult. Our marriage had been falling apart for some time. "
-        "I would rather not discuss the details.",
-        "Can anyone confirm where you were that evening?",
-        "I spent most of the evening in the drawing room. I was alone for "
-        "much of it, so I cannot offer you much more than my word.");
+// ============================================================
+// SUSPECT 0: ELEANOR WHITMORE
+// ============================================================
 
-    setSuspect(&g->suspects[1], "Richard", "Alexander's business partner",
-        "I left Alexander's company sometime after our disagreement and went "
-        "out to the garden terrace. I remained there until the commotion.",
-        "How was Alexander behaving that evening?",
-        "Agitated. He had been preoccupied with something for days, but "
-        "he wouldn't tell me what.",
-        "Did anything unusual happen between the two of you?",
-        "We had a light disagreement. Business matters. Nothing that should "
-        "concern the police.",
-        "Where did you go after your conversation?",
-        "I needed some air, so I went out to the garden terrace. I stayed "
-        "there for a while.");
+setSuspect(&g->suspects[0],
+    "Eleanor Whitmore",
+    "Alexander's estranged wife",
+    "Eleanor claims she spent most of the evening in the drawing room. "
+    "Their marriage had deteriorated, but she denies entering the study.",
 
-    setSuspect(&g->suspects[2], "Victoria", "Alexander's financial secretary",
-        "I was working in the second-floor accounts office for most of the "
-        "evening. I left sometime before going to my room.",
-        "What was your working relationship with Alexander like?",
-        "He trusted me with his accounts. I handled his financial records "
-        "and correspondence.",
-        "Did you notice anything unusual about him recently?",
-        "He seemed increasingly worried. He received visitors and made "
-        "private arrangements, but I was never told the details.",
-        "Did you leave your office during the evening?",
-        "Briefly. I had some work to attend to elsewhere in the house. "
-        "I returned shortly afterward.");
+    "When did you last speak with Alexander?",
+    "Earlier that evening. He mentioned changes to the estate, "
+    "but we disagreed about them.",
 
-    setSuspect(&g->suspects[3], "Thomas", "Head of estate security",
-        "I was carrying out my usual duties at the gatehouse and monitoring "
-        "the estate's security systems. I remained there until the alarm.",
-        "What were your responsibilities that evening?",
-        "The usual security duties. Monitoring the grounds, checking the "
-        "entrances, and keeping an eye on the estate.",
-        "Did you notice anything unusual around the house?",
-        "There was nothing particularly alarming at first. The household "
-        "seemed quiet enough.",
-        "Did everyone follow the estate's security procedures?",
-        "As far as I knew. I cannot personally account for every person "
-        "in the house.");
+    "What was your relationship like recently?",
+    "It was hardly a marriage anymore. He made decisions without me. "
+    "I intended to challenge his will, not harm him.",
 
-    setSuspect(&g->suspects[4], "Dr. Adrian Cross", "Archivist and restorer",
-        "I was occupied with cataloguing documents in the archive wing "
-        "throughout the evening. I had considerable work to finish.",
-        "How long have you known Alexander?",
-        "Several years. He was interested in historical collections and "
-        "supported my restoration work.",
-        "What was Alexander working on recently?",
-        "He had become interested in certain historical documents. He was "
-        "rather secretive about his latest research.",
-        "Can you describe your activities that evening?",
-        "I was occupied with my work in the archive wing. I had no reason "
-        "to go elsewhere in the house. ");
-}
+    "Can anyone confirm where you were?",
+    "I was alone for part of the evening. A housemaid passed by, "
+    "but I cannot recall exactly when."
+);
 
+
+// ============================================================
+// SUSPECT 1: RICHARD BLACKWOOD
+// ============================================================
+
+setSuspect(&g->suspects[1],
+    "Richard Blackwood",
+    "Alexander's business partner",
+    "Richard admits arguing with Alexander. He claims he left the study "
+    "and remained on the garden terrace until the commotion.",
+
+    "What happened during your last meeting with Alexander?",
+    "We argued over the company's ownership records. "
+    "He accused me of withholding information.",
+
+    "Why were you arguing about the records?",
+    "He wanted to investigate old transactions. "
+    "I warned him that reopening the matter could damage the company.",
+
+    "Where were you after the argument?",
+    "On the garden terrace. I checked my pocket watch before leaving. "
+    "It was working then. I never returned to the study."
+);
+
+
+// ============================================================
+// SUSPECT 2: VICTORIA HALE
+// ============================================================
+
+setSuspect(&g->suspects[2],
+    "Victoria Hale",
+    "Alexander's financial secretary",
+    "Victoria claims she spent most of the evening in the accounts office. "
+    "She admits briefly leaving but denies entering the study.",
+
+    "What was your responsibility in Alexander's estate?",
+    "I handled his financial correspondence and private records. "
+    "Some documents were accessible only to me and Alexander.",
+
+    "Did you know about the wax cylinder?",
+    "Yes. I helped organize his recordings. One concerned ownership "
+    "records that contradicted the official accounts.",
+
+    "Did you leave the accounts office that evening?",
+    "Briefly. I retrieved a document from the records room, "
+    "then returned. I never entered the private study."
+);
+
+
+// ============================================================
+// SUSPECT 3: THOMAS REED
+// ============================================================
+
+setSuspect(&g->suspects[3],
+    "Thomas Reed",
+    "Head of estate security",
+    "Thomas claims he monitored the security system at the gatehouse. "
+    "However, records show that a key was removed earlier that evening.",
+
+    "What were your duties that evening?",
+    "I monitored the entrances and security records. "
+    "Everything seemed normal until the alarm sounded.",
+
+    "Why was a key removed from the security cabinet?",
+    "The secondary entrance key was taken at 8:10 PM. "
+    "I did not authorize it. Someone bypassed the proper procedure.",
+
+    "Can the security records establish who entered the study?",
+    "They show movement through the archive wing between 9:05 and 9:55. "
+    "Dr. Cross was registered there, but his exact movements are unknown."
+);
+
+
+// ============================================================
+// SUSPECT 4: DR. ADRIAN CROSS
+// ============================================================
+
+setSuspect(&g->suspects[4],
+    "Dr. Adrian Cross",
+    "Archivist and restorer",
+    "Adrian claims he spent the evening cataloguing documents in the "
+    "archive wing. He denies having any reason to visit the study.",
+
+    "How long have you known Alexander Whitmore?",
+    "Several years. I restored and catalogued his historical documents. "
+    "He valued my expertise.",
+
+    "Were you aware of Alexander's recent investigation?",
+    "I knew he was examining ownership documents. "
+    "He kept the matter private, and I stayed out of it.",
+
+    "Can anyone confirm that you remained in the archive wing?",
+    "I was there for most of the evening. I may have stepped out "
+    "to retrieve restoration materials, but I cannot recall when."
+
+);}
 
 void initializeGame(GameState *g)
 {
@@ -183,6 +247,3 @@ void initializeGame(GameState *g)
     g->accused = -1;
     loadCaseData(g);
 }
-
-
-

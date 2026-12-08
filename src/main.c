@@ -51,6 +51,16 @@ int main(void)
     game.caseLabBackground = 
     LoadTexture("assets/background/caseLabBG.png");
 
+    game.goodEndingBackground = 
+    LoadTexture("assets/background/goodEndingBG.png");
+
+    game.partialEndingBackground = 
+    LoadTexture("assets/background/partialEndingBG.png");
+
+    game.badEndingBackground = 
+    LoadTexture("assets/background/badEndingBG.png");
+
+
     // Load suspect portraits.
     game.suspectPortraits[0] =
     LoadTexture("assets/Suspects/Eleanor.png");
@@ -142,6 +152,10 @@ UnloadTexture(game.caseBriefingBackground);
 UnloadTexture(game.caseAccuseBackground);
 UnloadTexture(game.caseDetectiveNotebookBackground);
 UnloadTexture(game.caseLabBackground);
+UnloadTexture(game.goodEndingBackground);
+UnloadTexture(game.partialEndingBackground);
+UnloadTexture(game.badEndingBackground);
+
 
 // Unload suspect portraits.
 for (int i = 0; i < TOTAL_SUSPECTS; i++)

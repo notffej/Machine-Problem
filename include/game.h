@@ -95,6 +95,7 @@ typedef struct {
  * ------------------------------------------------------------------------- */
 typedef enum {
     SCREEN_MENU,          /* Main menu                                        */
+    SCREEN_NAME_INPUT,     /* Player enters their name                          */
     SCREEN_INSTRUCTIONS,  /* How to play                                      */
     SCREEN_BRIEFING,      /* Case number, victim, location, summary            */ 
     SCREEN_CASE_SELECT,   /* Case selection screen                            */
@@ -141,7 +142,12 @@ typedef struct {
     Texture2D caseAccuseBackground;         /*Case Accusation Background*/
     Texture2D caseDetectiveNotebookBackground;        /*Case Detective Notebook*/
     Texture2D caseLabBackground;            /*Lab Background*/
+    Texture2D goodEndingBackground;            /*Good Ending Background*/
+    Texture2D partialEndingBackground;            /*Partial Ending Background*/
+    Texture2D badEndingBackground;            /*Bad Ending Background*/
+    Texture2D screenEnding ;            /*Ending Screen Background*/
     Texture2D suspectPortraits[TOTAL_SUSPECTS];
+    
     
   
     
@@ -157,7 +163,10 @@ typedef struct {
     int nbSel;      /* Highlighted entry in the notebook list.                 */
     int accused;    /* Suspect accused (-1 = nobody yet).                      */
     int endStage;   /* 0 accusation, 1 verdict, 2 what happened, 3 false alibi */
-    int shouldQuit; /* 1 = main loop should stop.                              */
+    int shouldQuit; /* 1 = main loop should stop.   */
+
+    char detective_name[50];
+    int name_length;
 } GameState;
 
 
