@@ -152,7 +152,6 @@ static void resetToMainMenu(GameState *g)
 
 static void screenMenu(GameState *g)
 {
-    // Draw the background image.
     DrawTexturePro(
         g->menuBackground,
         (Rectangle){
@@ -166,29 +165,40 @@ static void screenMenu(GameState *g)
         WHITE
     );
 
-    // Menu title and description.
     DrawText("THE VERDICT", 360, 30, 40, GOLD);
-
     DrawText("A DETECTIVE MYSTERY GAME", 340, 110, 24, LIGHTGRAY);
     DrawText("A suspicious death has occurred.", 340, 170, TXT, RAYWHITE);
     DrawText("The police need your help solving it.", 340, 196, TXT, RAYWHITE);
 
-    // Menu buttons.
-if (drawButton(BTN(350, 260, 300, 50), "Start New Case")) {
-    g->detective_name[0] = '\0';
-    g->name_length = 0;
-    g->screen = SCREEN_NAME_INPUT;
-}
+    if (drawButton(BTN(350, 260, 300, 50), "Start New Case"))
+    {
+        g->detective_name[0] = '\0';
+        g->name_length = 0;
+        g->screen = SCREEN_NAME_INPUT;
+    }
 
-    if (drawButton(BTN(350, 325, 300, 50), "Instructions")) {
+    if (drawButton(BTN(350, 325, 300, 50), "Load Game"))
+    {
+        if (loadGame(g))
+        {
+            g->screen = SCREEN_CASE_MENU;
+        }
+        else
+        {
+            TraceLog(LOG_WARNING, "No valid saved game found.");
+        }
+    }
+
+    if (drawButton(BTN(350, 390, 300, 50), "Instructions"))
+    {
         g->screen = SCREEN_INSTRUCTIONS;
     }
 
-    if (drawButton(BTN(350, 390, 300, 50), "Exit Game")) {
+    if (drawButton(BTN(350, 455, 300, 50), "Exit Game"))
+    {
         g->shouldQuit = 1;
     }
 }
-
 
 
 static void screenInstructions(GameState *g)
@@ -420,7 +430,8 @@ static void screenBriefing(GameState *g)
     if (drawButton(BTN(350, 560, 300, 50), "Continue")) g->screen = SCREEN_CASE_MENU;
 }
 
-static void screenCaseMenu(GameState *g )
+
+static void screenCaseMenu(GameState *g)
 {
     DrawTexturePro(
         g->caseMenuBackground,
@@ -438,25 +449,54 @@ static void screenCaseMenu(GameState *g )
     char buf[96];
     int unlocked = (countClues(g) == TOTAL_CLUES);
 
-    DrawText ("CASE MENU",  360, 30, 40, RAYWHITE);
-    snprintf(buf, sizeof buf, "Clues collected: %d/%d      Lab analyses: %d/%d",
-             countClues(g), TOTAL_CLUES, countAnalyzed(g), TOTAL_CLUES);
+    DrawText("CASE MENU", 360, 30, 40, RAYWHITE);
+
+    snprintf(
+        buf, sizeof buf,
+        "Clues collected: %d/%d      Lab analyses: %d/%d",
+        countClues(g), TOTAL_CLUES,
+        countAnalyzed(g), TOTAL_CLUES
+    );
+
     DrawText(buf, 60, 90, TXT, LIGHTGRAY);
 
-    if (drawButton(BTN(350, 130, 300, 50), "Investigate Crime Scene")) g->screen = SCREEN_CRIME_SCENE;
-    if (drawButton(BTN(350, 195, 300, 50), "Question Suspects"))       g->screen = SCREEN_SUSPECTS;
-    if (drawButton(BTN(350, 260, 300, 50), unlocked ? "Laboratory Analysis" : "Laboratory (locked)")
-        && unlocked) {
+    if (drawButton(BTN(350, 115, 300, 45), "Investigate Crime Scene"))
+        g->screen = SCREEN_CRIME_SCENE;
+
+    if (drawButton(BTN(350, 170, 300, 45), "Question Suspects"))
+        g->screen = SCREEN_SUSPECTS;
+
+    if (drawButton(BTN(350, 225, 300, 45),
+                   unlocked ? "Laboratory Analysis" : "Laboratory (locked)")
+        && unlocked)
+    {
         g->labSel = -1;
         g->screen = SCREEN_LAB;
     }
-    if (drawButton(BTN(350, 325, 300, 50), "Detective Notebook")) {
-        g->nbTab = 0; g->nbSel = 0; g->screen = SCREEN_NOTEBOOK;
+
+    if (drawButton(BTN(350, 280, 300, 45), "Detective Notebook"))
+    {
+        g->nbTab = 0;
+        g->nbSel = 0;
+        g->screen = SCREEN_NOTEBOOK;
     }
-    if (drawButton(BTN(350, 390, 300, 50), "Accuse a Suspect"))        g->screen = SCREEN_ACCUSE;
-    if (drawButton(BTN(350, 455, 300, 50), "Back"))               g->screen = SCREEN_CASE_SELECT;
+
+    if (drawButton(BTN(350, 335, 300, 45), "Accuse a Suspect"))
+        g->screen = SCREEN_ACCUSE;
+
+    if (drawButton(BTN(350, 390, 300, 45), "Save Game"))
+        saveGame(g);
+
+    if (drawButton(BTN(350, 445, 300, 45), "Back"))
+        g->screen = SCREEN_CASE_SELECT;
+
     if (!unlocked)
-        DrawText("Collect all pieces of evidence to unlock the laboratory.", 290, 525, 18, LIGHTGRAY);
+    {
+        DrawText(
+            "Collect all pieces of evidence to unlock the laboratory.",
+            290, 515, 18, LIGHTGRAY
+        );
+    }
 }
 
 /* ------------------------------------------------------------- crime scene */
@@ -1174,6 +1214,193 @@ static void screenEnding(GameState *g)
         return;
     }
 }
+
+
+
+void saveGame(GameState *g)
+{
+    FILE *file = fopen("savegame.dat", "wb");
+
+    if (file == NULL)
+    {
+        printf("Error: Could not open save file.\n");
+        return;
+    }
+
+    SaveData data = {0};
+
+    // Save clue progress
+    for (int i = 0; i < TOTAL_CLUES; i++)
+    {
+        data.clueCollected[i] = g->clues[i].collected;
+        data.clueAnalyzed[i] = g->clues[i].analyzed;
+    }
+
+    // Save suspect progress
+    for (int i = 0; i < TOTAL_SUSPECTS; i++)
+    {
+        data.suspectQuestioned[i] = g->suspects[i].questioned;
+
+        for (int j = 0; j < QUESTIONS_PER; j++)
+        {
+            data.questionAsked[i][j] = g->suspects[i].asked[j];
+        }
+    }
+
+    // Save navigation and player information
+    data.currentScreen = (int)g->screen;
+    data.accused = g->accused;
+
+    data.selected = g->selected;
+    data.selectedQ = g->selectedQ;
+    data.labSel = g->labSel;
+    data.nbTab = g->nbTab;
+    data.nbSel = g->nbSel;
+    data.endStage = g->endStage;
+    data.newClue = g->newClue;
+
+    snprintf(data.detective_name,
+             sizeof(data.detective_name),
+             "%s", g->detective_name);
+
+    data.name_length = g->name_length;
+
+    // Write save data
+    size_t written = fwrite(&data, sizeof(SaveData), 1, file);
+
+    fclose(file);
+
+    if (written == 1)
+        printf("Game saved successfully!\n");
+    else
+        printf("Error: Could not write save file.\n");
+}
+
+
+int loadGame(GameState *g)
+{
+    FILE *file = fopen("savegame.dat", "rb");
+
+    if (file == NULL)
+    {
+        printf("No saved game found.\n");
+        return 0;
+    }
+
+    SaveData data;
+
+    size_t read = fread(&data, sizeof(SaveData), 1, file);
+
+    fclose(file);
+
+    if (read != 1)
+    {
+        printf("Error: Invalid save file.\n");
+        return 0;
+    }
+
+    // Validate general information
+    if (data.currentScreen < SCREEN_MENU ||
+        data.currentScreen > SCREEN_ENDING ||
+        data.accused < -1 ||
+        data.accused >= TOTAL_SUSPECTS ||
+        data.selected < -1 ||
+        data.selected >= TOTAL_SUSPECTS ||
+        data.selectedQ < -1 ||
+        data.selectedQ >= QUESTIONS_PER ||
+        data.labSel < -1 ||
+        data.labSel >= TOTAL_CLUES ||
+        data.nbTab < 0 || data.nbTab > 1 ||
+        data.nbSel < 0 || data.nbSel >= TOTAL_CLUES ||
+        data.endStage < 0 || data.endStage > 3 ||
+        data.name_length < 0 || data.name_length >= 50 ||
+        memchr(data.detective_name, '\0',
+               sizeof(data.detective_name)) == NULL ||
+        strlen(data.detective_name) != (size_t)data.name_length)
+    {
+        printf("Error: Invalid save data.\n");
+        return 0;
+    }
+
+    // Validate progress before modifying GameState
+    for (int i = 0; i < TOTAL_CLUES; i++)
+    {
+        if (data.clueCollected[i] > 1 ||
+            data.clueAnalyzed[i] > 1 ||
+            (data.clueAnalyzed[i] && !data.clueCollected[i]))
+        {
+            printf("Error: Invalid clue data.\n");
+            return 0;
+        }
+    }
+
+    for (int i = 0; i < TOTAL_SUSPECTS; i++)
+    {
+        int questionCount = 0;
+
+        for (int j = 0; j < QUESTIONS_PER; j++)
+        {
+            if (data.questionAsked[i][j] > 1)
+            {
+                printf("Error: Invalid question data.\n");
+                return 0;
+            }
+
+            questionCount += data.questionAsked[i][j];
+        }
+
+        if (data.suspectQuestioned[i] != questionCount)
+        {
+            printf("Error: Invalid suspect progress.\n");
+            return 0;
+        }
+    }
+
+    // Initialize story information first
+    loadCaseData(g);
+
+    // Restore clue progress
+    for (int i = 0; i < TOTAL_CLUES; i++)
+    {
+        g->clues[i].collected = data.clueCollected[i];
+        g->clues[i].analyzed = data.clueAnalyzed[i];
+    }
+
+    // Restore suspect progress
+    for (int i = 0; i < TOTAL_SUSPECTS; i++)
+    {
+        g->suspects[i].questioned = data.suspectQuestioned[i];
+
+        for (int j = 0; j < QUESTIONS_PER; j++)
+        {
+            g->suspects[i].asked[j] = data.questionAsked[i][j];
+        }
+    }
+
+    // Restore player information
+    memcpy(g->detective_name,
+           data.detective_name,
+           sizeof(g->detective_name));
+
+    g->name_length = data.name_length;
+
+    // Restore game navigation
+    g->screen = (GameScreen)data.currentScreen;
+    g->accused = data.accused;
+
+    g->selected = data.selected;
+    g->selectedQ = data.selectedQ;
+    g->labSel = data.labSel;
+    g->nbTab = data.nbTab;
+    g->nbSel = data.nbSel;
+    g->endStage = data.endStage;
+    g->newClue = data.newClue;
+
+    printf("Game loaded successfully!\n");
+
+    return 1;
+}
+
 
 
 /* -------------------------------------------------------------- dispatcher */

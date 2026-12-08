@@ -125,6 +125,29 @@ typedef enum {
     ENDING_GOOD
 } EndingType;
 
+typedef struct {
+    bool clueCollected[TOTAL_CLUES];
+    bool clueAnalyzed[TOTAL_CLUES];
+
+    bool questionAsked[TOTAL_SUSPECTS][QUESTIONS_PER];
+    int suspectQuestioned[TOTAL_SUSPECTS];
+
+    int currentScreen;
+    int accused;
+
+    int selected;
+    int selectedQ;
+    int labSel;
+    int nbTab;
+    int nbSel;
+    int endStage;
+    int newClue;
+
+    char detective_name[50];
+    int name_length;
+} SaveData;
+
+
 /* ----------------------------------------------------------------------------
  *  GameState
  *  ALL data of the game in progress. One GameState is created in main() and
@@ -197,4 +220,8 @@ int countClues(const GameState *g);
 /* countAnalyzed  : how many clues have been through the laboratory.        */
 int countAnalyzed(const GameState *g);
 
+/* saveGame : saves the current game state to a file. */
+void saveGame(GameState *g);
+/* loadGame : loads a previously saved game state from a file. */   
+int loadGame(GameState *g);
 #endif /* GAME_H */
